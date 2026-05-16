@@ -1,0 +1,62 @@
+---
+- name: Deploy Lab4 HTTP service
+  hosts: lab4
+  become: yes
+  tasks:
+    - name: Install required packages
+      apt:
+        name:
+          - python3
+          - curl
+        state: present
+
+    - name: Create service directories
+      file:
+        path: /opt/lab4-service/html
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+
+    - name: Copy index.html with surname
+      copy:
+        content: "Chueva"
+        dest: /opt/lab4-service/html/index.html
+        owner: www-data
+        group: www-data
+        mode: '0644'
+
+    - name: Copy service.sh script
+      copy:
+        src: service.sh
+        dest: /opt/lab4-service/service.sh
+        owner: www-data
+        group: www-data
+        mode: '0755'
+
+    - name: Copy systemd unit file
+      copy:
+        src: lab4-service.service
+        dest: /etc/systemd/system/lab4-service.service
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Restart daemon systemd
+      systemd:
+        daemon_reload: yes
+      changed_when: false
+
+    - name: Ensure service is enabled and started
+      systemd:
+        name: lab4-service
+        enabled: yes
+        state: started
+      changed_when: false
+
+    - name: Healthcheck via URI
+      uri:
+        url: http://127.0.0.1:8000/
+        return_content: no
+        status_code: 200
+      register: result
